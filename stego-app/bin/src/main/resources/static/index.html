@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encrypt &amp; Hide</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Calibri, Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 24px; }
+  .card { max-width: 460px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 10px;
+          box-shadow: 0 2px 10px rgba(0,0,0,.1); }
+  h2 { margin-top: 0; }
+  label { display: block; margin: 14px 0 6px; font-size: 15px; }
+  textarea, input[type=password], input[type=file] { width: 100%; padding: 10px; font-size: 16px;
+          border: 1px solid #ccc; border-radius: 6px; }
+  textarea { height: 100px; resize: vertical; }
+  .row { display: flex; gap: 10px; margin-top: 14px; }
+  button { flex: 1; padding: 12px; border: 0; color: #fff; font-size: 14px; border-radius: 6px; cursor: pointer; }
+  .red { background: #ed3834; } .green { background: #00bd56; } .blue { background: #1089ff; width: 100%; margin-top: 10px; }
+  #output { margin-top: 18px; padding: 12px; border-radius: 6px; background: #eef; word-break: break-all;
+            white-space: pre-wrap; display: none; }
+  #output.error { background: #fee; color: #b00; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Encrypt, decrypt or hide text</h2>
+
+  <label for="text">Enter text for encryption, decryption, or hiding</label>
+  <textarea id="text"></textarea>
+
+  <label for="key">Enter secret key for encryption and decryption</label>
+  <input type="password" id="key">
+
+  <div class="row">
+    <button class="red" onclick="crypto('encrypt')">ENCRYPT</button>
+    <button class="green" onclick="crypto('decrypt')">DECRYPT</button>
+  </div>
+
+  <label for="image">Cover / encoded image (PNG or JPG)</label>
+  <input type="file" id="image" accept="image/png,image/jpeg">
+
+  <div class="row">
+    <button class="red" onclick="hide()">HIDE TEXT IN IMAGE</button>
+    <button class="green" onclick="extractText()">EXTRACT TEXT FROM IMAGE</button>
+  </div>
+  <button class="blue" onclick="resetAll()">RESET</button>
+
+  <div id="output"></div>
+</div>
+
+<script>
+const out = document.getElementById('output');
+
+function show(text, isError) {
+  out.textContent = text;
+  out.className = isError ? 'error' : '';
+  out.style.display = 'block';
+}
+
+async function crypto(action) {
+  const res = await fetch('/api/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: document.getElementById('text').value,
+                           key: document.getElementById('key').value })
+  });
+  const data = await res.json();
+  res.ok ? show(data.result) : show(data.error, true);
+}
+
+async function hide() {
+  const file = document.getElementById('image').files[0];
+  if (!file) return show('Please select an image first.', true);
+  const form = new FormData();
+  form.append('image', file);
+  form.append('message', document.getElementById('text').value);
+  const res = await fetch('/api/hide', { method: 'POST', body: form });
+  if (!res.ok) { const d = await res.json(); return show(d.error, true); }
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'encoded.png';
+  a.click();
+  show('Message encoded. Downloading encoded.png');
+}
+
+async function extractText() {
+  const file = document.getElementById('image').files[0];
+  if (!file) return show('Please select an image first.', true);
+  const form = new FormData();
+  form.append('image', file);
+  const res = await fetch('/api/extract', { method: 'POST', body: form });
+  const data = await res.json();
+  res.ok ? show(data.result) : show(data.error, true);
+}
+
+function resetAll() {
+  document.getElementById('text').value = '';
+  document.getElementById('key').value = '';
+  document.getElementById('image').value = '';
+  out.style.display = 'none';
+}
+</script>
+</body>
+</html>
