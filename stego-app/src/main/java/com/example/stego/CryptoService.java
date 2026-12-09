@@ -10,17 +10,17 @@ import java.util.Base64;
 @Service
 public class CryptoService {
 
-    @Value("${app.secret-key}")
-    private String secretKey;
+    // @Value("${app.secret-key}")
+    // private String secretKey;
 
-    public void checkKey(String password) {
-        if (password == null || !secretKey.equals(password)) {
-            throw new SecurityException("Incorrect secret key.");
-        }
-    }
+    // public void checkKey(String password) {
+    //     if (password == null || !secretKey.equals(password)) {
+    //         throw new SecurityException("Incorrect secret key.");
+    //     }
+    // }
 
     public String encrypt(String message, String password) {
-        checkKey(password);
+        // checkKey(password);
         if (message == null || message.isBlank()) {
             throw new IllegalArgumentException("Please enter a message to encrypt!");
         }
@@ -28,7 +28,7 @@ public class CryptoService {
     }
 
     public String decrypt(String encrypted, String password) {
-        checkKey(password);
+        // checkKey(password);
         if (encrypted == null || encrypted.isBlank()) {
             throw new IllegalArgumentException("Please enter an encrypted message to decrypt!");
         }
